@@ -3,7 +3,7 @@ import exampleConfig from './firebase-config.example.js';
 import { SAMPLE_LEASE } from './sample.js';
 import { chunkDocument, estimateTokens } from './lib/chunk.js';
 import { budgets, cloudState, decideRoute, isIncomplete, DEFAULT_CONTEXT_WINDOW } from './lib/route.js';
-import { mergeWatch, parseSummary, resolveQuotes, toPlainText } from './lib/parse.js';
+import { dropUnsupported, fallbackAgreeing, mergeWatch, parseSummary, resolveQuotes, toPlainText } from './lib/parse.js';
 import { chunkPrompt, fullPrompt, mergePrompt } from './lib/prompts.js';
 
 // firebase-config.js is optional and gitignored; fall back to the placeholders.
@@ -18,7 +18,7 @@ const engine = createEngine(config, { simulateUnavailable: params.get('device') 
 
 const $ = (id) => document.getElementById(id);
 const el = {
-  doc: $('doc'), meter: $('meter'), go: $('go'), clear: $('clear'), sample: $('sample'),
+  doc: $('doc'), meter: $('meter'), go: $('go'), clear: $('clear'), sample: $('sample'), sampleLong: $('sample-long'),
   privateSwitch: $('private'), privateHint: $('private-hint'),
   model: $('model'), modelText: $('model-text'),
   badge: $('badge'), status: $('status'), steps: $('steps'), sections: $('sections'),
@@ -150,6 +150,7 @@ function setBusy(busy) {
   el.go.dataset.busy = String(busy);
   el.sections.setAttribute('aria-busy', String(busy));
   el.sample.disabled = busy;
+  el.sampleLong.disabled = busy;
   el.privateSwitch.disabled = busy;
 }
 
@@ -336,7 +337,7 @@ async function runChunked(doc, tokens, run, maxChunkTokens = Infinity) {
   const merged = parseSummary(r.text);
   setSteps(total + 1, total + 1);
   // If the merge step lost the top summary, the section notes are still a fair answer.
-  const agreeing = merged.agreeing.length ? merged.agreeing : points.slice(0, 3);
+  const agreeing = fallbackAgreeing(merged.agreeing, points, watch);
   return { summary: { agreeing, watch, ask: merged.ask }, sources, sections: total };
 }
 
@@ -419,7 +420,7 @@ async function explain(target) {
     if (run.isCancelled()) throw new CancelledError();
     const { summary, sources } = outcome;
     // Swap each quote for the matching sentence in the pasted text, so quotes are the real wording.
-    summary.watch = resolveQuotes(state.sourceText, summary.watch);
+    summary.watch = dropUnsupported(state.sourceText, resolveQuotes(state.sourceText, summary.watch));
     run.quotes = { total: summary.watch.filter((w) => w.quote).length, located: summary.watch.filter((w) => w.located).length };
     state.summary = summary;
     renderSummary(summary, { final: true });
@@ -429,6 +430,7 @@ async function explain(target) {
     run.ms = Math.round(performance.now() - t0);
     const secs = (run.ms / 1000).toFixed(run.ms < 10000 ? 1 : 0);
     const empty = !summary.agreeing.length && !summary.watch.length && !summary.ask.length;
+    el.agree.classList.remove('reserve');
     if (empty) setStatus("The model's answer could not be read. Try again.", 'error');
     else setStatus(outcome.sections ? `Read in ${outcome.sections} sections · ${secs} s` : `Done in ${secs} s`);
     el.copy.hidden = empty;
@@ -500,13 +502,21 @@ el.doc.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !state.busy) explain('device');
 });
 
-el.sample.addEventListener('click', () => {
-  el.doc.value = SAMPLE_LEASE;
+function loadSample(text) {
+  el.doc.value = text;
   el.doc.scrollTop = 0;
   updateMeter();
   clearResult();
   if (state.device === 'unavailable') showCloudOption('unavailable');
   el.go.focus();
+}
+
+el.sample.addEventListener('click', () => loadSample(SAMPLE_LEASE));
+
+// The long sample is only fetched when asked for.
+el.sampleLong.addEventListener('click', async () => {
+  const { buildLongSample } = await import('./sample-long.js');
+  loadSample(buildLongSample());
 });
 
 el.clear.addEventListener('click', () => {

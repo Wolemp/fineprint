@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findQuote, mergeWatch, normalizeCategory, parseSummary, parseWatchLine, resolveQuotes, snapQuote, toPlainText } from '../src/lib/parse.js';
+import { findQuote, mergeWatch, normalizeCategory, parseSummary, parseWatchLine, resolveQuotes, snapQuote, toPlainText, fallbackAgreeing, dropUnsupported } from '../src/lib/parse.js';
 import { SAMPLE_LEASE } from '../src/sample.js';
 import { chunkPrompt, fullPrompt, mergePrompt } from '../src/lib/prompts.js';
 
@@ -206,4 +206,25 @@ test('prompts carry the document and the format the parser reads', () => {
   assert.match(merge, /- You pay rent\./);
   assert.match(merge, /- fees: Late fee\./);
   assert.doesNotMatch(merge, /^WATCH$/m);
+});
+
+test('fallbackAgreeing keeps the merged summary, then section notes, then warnings', () => {
+  const watch = [{ category: 'fees', text: 'Paying late costs $95.', quote: 'q' }];
+  assert.deepEqual(fallbackAgreeing(['a'], ['p1'], watch), ['a']);
+  assert.deepEqual(fallbackAgreeing([], ['p1', 'p2', 'p3', 'p4'], watch), ['p1', 'p2', 'p3']);
+  assert.deepEqual(fallbackAgreeing([], [], watch), ['Paying late costs $95.']);
+  assert.deepEqual(fallbackAgreeing([], [], []), []);
+});
+
+test('dropUnsupported removes a warning whose figures are not in the document', () => {
+  const src = 'Rent received after the third day is subject to a late fee of $95 plus $15 for each day.';
+  const watch = resolveQuotes(src, [
+    { category: 'fees', text: 'A late fee of $95 applies.', quote: 'subject to a late fee of $95 plus $15 for each day' },
+    { category: 'fees', text: 'A late charge of $50 applies to any payment received after the due date.', quote: 'A late charge of $50 applies to any payment received after the due date.' },
+    { category: 'other', text: 'The landlord can change the rules.', quote: 'not in the document' },
+    { category: 'fees', text: 'Late rent costs $95.', quote: 'Paying late costs you $95 every time.' },
+    { category: 'fees', text: 'Paying late costs you $Y each time.', quote: 'A late charge of $Y applies to any payment received after the due date.' },
+  ]);
+  const kept = dropUnsupported(src, watch).map((w) => w.text);
+  assert.deepEqual(kept, ['A late fee of $95 applies.', 'The landlord can change the rules.', 'Late rent costs $95.']);
 });

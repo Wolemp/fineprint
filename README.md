@@ -31,6 +31,7 @@ Details:
 - **Size check.** Firebase AI Logic does not count tokens for the on-device model, so the document is measured locally with the Prompt API (`measureContextUsage`, `contextWindow`) and a characters-based estimate is the fallback. A document may use 30% of the context window in a single pass; longer ones are split into sections of at most 20%. The window would hold more, but the on-device model starts dropping parts of the answer well before it is full. If a single-pass answer still comes back with a part missing, the document is read again in sections.
 - **Streaming** uses `generateContentStream` for both sources. The layout holds still while text arrives: later sections stay hidden until they start and the page keeps the scrollbar's space.
 - **Quotes are checked against your text.** Small models reword "quotes", so each one is matched back to the sentence in the pasted document and replaced with the real wording. A quote that cannot be found is labelled as paraphrased.
+- **Unsupported warnings are dropped.** If a warning's quote is not in your text and it states an amount or a number of days that appears nowhere in the document, it is not shown ([`dropUnsupported`](src/lib/parse.js)).
 - **Cloud side is lazy.** The Firebase app used for cloud calls, and App Check, are created only when you first confirm a cloud request. Until then the page makes no network requests beyond loading itself.
 
 ## Run it
@@ -42,7 +43,7 @@ npm install
 npm run dev        # http://127.0.0.1:5173
 ```
 
-Open the address in Chrome and press **Try a sample lease**, then **Explain this document**. The first time, Chrome has to download its on-device model (several GB, once); the app shows a setup panel with progress. The first request after starting Chrome takes longer while the model loads into memory.
+Open the address in Chrome and press **Try a sample lease**, then **Explain this document**. **or a 4,300-word one** loads a long agreement that is read section by section. The first time, Chrome has to download its on-device model (several GB, once); the app shows a setup panel with progress. The first request after starting Chrome takes longer while the model loads into memory.
 
 Other commands:
 

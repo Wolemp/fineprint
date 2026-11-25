@@ -202,6 +202,33 @@ export function resolveQuotes(source, watch) {
 }
 
 /**
+ * The top summary for a document read in sections. The merge step can come back without one;
+ * the section notes, and failing that the warnings, are still a fair answer.
+ */
+export function fallbackAgreeing(merged, points, watch, max = 3) {
+  if (merged.length) return merged;
+  if (points.length) return points.slice(0, max);
+  return watch.slice(0, max).map((w) => w.text);
+}
+
+/**
+ * Drop warnings the document does not back up: the quote was not found in it and the warning
+ * states a figure (an amount, a number of days) that appears nowhere in the document.
+ * Small models sometimes repeat the example from the prompt as if it were a finding.
+ * Expects items that went through resolveQuotes.
+ */
+export function dropUnsupported(source, watch) {
+  const figures = new Set(String(source).match(/\d[\d,.]*\d|\d/g) || []);
+  return watch.filter((w) => {
+    // A placeholder where a figure should be ("$Y", "[amount]") is the prompt's format, not a finding.
+    if (/\$\s?[A-Z]\b|\[[^\]]*\]/.test(w.text)) return false;
+    if (w.located) return true;
+    const stated = `${w.text} ${w.quote || ''}`.match(/\d[\d,.]*\d|\d/g) || [];
+    return stated.every((n) => figures.has(n));
+  });
+}
+
+/**
  * Merge watch items from several sections: drop repeats, cap the count, keep document order.
  * Categories take turns (up to perCategory each) and items that carry a quote go first.
  */
