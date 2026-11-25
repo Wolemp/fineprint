@@ -3,7 +3,7 @@ import exampleConfig from './firebase-config.example.js';
 import { SAMPLE_LEASE } from './sample.js';
 import { chunkDocument, estimateTokens } from './lib/chunk.js';
 import { budgets, cloudState, decideRoute, isIncomplete, DEFAULT_CONTEXT_WINDOW } from './lib/route.js';
-import { dropUnsupported, fallbackAgreeing, mergeWatch, parseSummary, resolveQuotes, toPlainText } from './lib/parse.js';
+import { dropPlaceholders, dropUnsupported, fallbackAgreeing, mergeWatch, parseSummary, resolveQuotes, toPlainText } from './lib/parse.js';
 import { chunkPrompt, fullPrompt, mergePrompt } from './lib/prompts.js';
 
 // firebase-config.js is optional and gitignored; fall back to the placeholders.
@@ -421,6 +421,8 @@ async function explain(target) {
     const { summary, sources } = outcome;
     // Swap each quote for the matching sentence in the pasted text, so quotes are the real wording.
     summary.watch = dropUnsupported(state.sourceText, resolveQuotes(state.sourceText, summary.watch));
+    summary.agreeing = dropPlaceholders(summary.agreeing);
+    summary.ask = dropPlaceholders(summary.ask);
     run.quotes = { total: summary.watch.filter((w) => w.quote).length, located: summary.watch.filter((w) => w.located).length };
     state.summary = summary;
     renderSummary(summary, { final: true });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findQuote, mergeWatch, normalizeCategory, parseSummary, parseWatchLine, resolveQuotes, snapQuote, toPlainText, fallbackAgreeing, dropUnsupported } from '../src/lib/parse.js';
+import { findQuote, mergeWatch, normalizeCategory, parseSummary, parseWatchLine, resolveQuotes, snapQuote, toPlainText, fallbackAgreeing, dropUnsupported, dropPlaceholders } from '../src/lib/parse.js';
 import { SAMPLE_LEASE } from '../src/sample.js';
 import { chunkPrompt, fullPrompt, mergePrompt } from '../src/lib/prompts.js';
 
@@ -227,4 +227,28 @@ test('dropUnsupported removes a warning whose figures are not in the document', 
   ]);
   const kept = dropUnsupported(src, watch).map((w) => w.text);
   assert.deepEqual(kept, ['A late fee of $95 applies.', 'The landlord can change the rules.', 'Late rent costs $95.']);
+});
+
+test('a plain list line in the "a | b" shape keeps only its first part', () => {
+  const s = parseSummary(`AGREEING
+- You commit to paying rent on the first of each month. | You agree to the terms in this lease.
+- You waive your right to a jury trial. | You agree to binding arbitration.
+ASK
+- How much notice do I need to give? | Ask the landlord.`);
+  assert.deepEqual(s.agreeing, ['You commit to paying rent on the first of each month.', 'You waive your right to a jury trial.']);
+  assert.deepEqual(s.ask, ['How much notice do I need to give?']);
+});
+
+test('dropPlaceholders removes questions and points that still carry the prompt placeholder', () => {
+  const ask = [
+    'What are the exact terms for refunds under the cancellation policy?',
+    'What is the specific amount of the $Y processing fee for late payments?',
+    'Is the [amount] deposit refundable?',
+    'Can the 90-day notice period be shortened?',
+  ];
+  assert.deepEqual(dropPlaceholders(ask), [
+    'What are the exact terms for refunds under the cancellation policy?',
+    'Can the 90-day notice period be shortened?',
+  ]);
+  assert.deepEqual(dropPlaceholders(['You pay $1,850 a month.']), ['You pay $1,850 a month.']);
 });

@@ -119,7 +119,8 @@ export function parseSummary(raw) {
       continue;
     }
     const isBullet = BULLET.test(line);
-    const text = clean(line.replace(BULLET, ''));
+    // The model sometimes copies the "a | b" shape of the watch lines into plain lists. Keep the first part.
+    const text = clean(line.replace(BULLET, '').split(/\s\|\s/)[0]);
     if (!text || /^\(?none\.?\)?$/i.test(text)) continue;
     const list = out[section];
     // A wrapped line continues the previous bullet.
@@ -211,6 +212,14 @@ export function fallbackAgreeing(merged, points, watch, max = 3) {
   return watch.slice(0, max).map((w) => w.text);
 }
 
+// A placeholder where a figure should be ("$Y", "[amount]") is the prompt's format, not a finding.
+const PLACEHOLDER = /\$\s?[A-Z]\b|\[[^\]]*\]/;
+
+/** Drop plain lines (what you agree to, questions) that still carry a placeholder from the prompt. */
+export function dropPlaceholders(lines) {
+  return lines.filter((s) => !PLACEHOLDER.test(s));
+}
+
 /**
  * Drop warnings the document does not back up: the quote was not found in it and the warning
  * states a figure (an amount, a number of days) that appears nowhere in the document.
@@ -220,8 +229,7 @@ export function fallbackAgreeing(merged, points, watch, max = 3) {
 export function dropUnsupported(source, watch) {
   const figures = new Set(String(source).match(/\d[\d,.]*\d|\d/g) || []);
   return watch.filter((w) => {
-    // A placeholder where a figure should be ("$Y", "[amount]") is the prompt's format, not a finding.
-    if (/\$\s?[A-Z]\b|\[[^\]]*\]/.test(w.text)) return false;
+    if (PLACEHOLDER.test(w.text)) return false;
     if (w.located) return true;
     const stated = `${w.text} ${w.quote || ''}`.match(/\d[\d,.]*\d|\d/g) || [];
     return stated.every((n) => figures.has(n));
