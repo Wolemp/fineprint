@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="description" content="Paste a contract, lease or terms of service and see what you are agreeing to. Read on your device by default." />
+    <title>Fineprint: know what you're signing</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d4f43'/%3E%3Cpath d='M8 10h16M8 16h12M8 22h7' stroke='%23fffdf9' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#doc">Skip to document</a>
+
+    <header class="top">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="7" />
+          <path d="M8 10h16M8 16h12M8 22h7" />
+        </svg>
+        <span class="name">Fineprint</span>
+        <span class="tag">Know what you're signing.</span>
+      </div>
+      <div class="private">
+        <div class="private-text">
+          <span id="private-label" class="private-label">Private mode</span>
+          <span id="private-hint" class="private-hint">Your text never leaves this device.</span>
+        </div>
+        <button id="private" class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="private-label" aria-describedby="private-hint">
+          <span class="knob" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="pane doc-pane" aria-labelledby="doc-h">
+        <div class="pane-head">
+          <h2 id="doc-h">Your document</h2>
+          <button id="sample" class="link" type="button">Try a sample lease</button>
+        </div>
+        <textarea id="doc" spellcheck="false" aria-describedby="meter" placeholder="Paste a lease, contract, terms of service or privacy policy."></textarea>
+        <p id="meter" class="meter">Nothing is sent anywhere while you paste.</p>
+        <div class="actions">
+          <button id="go" class="primary" type="button">Explain this document</button>
+          <button id="clear" class="quiet" type="button" hidden>Clear</button>
+        </div>
+        <p class="model" id="model" data-state="checking">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="model-text">Checking the on-device model</span>
+        </p>
+      </section>
+
+      <section class="pane result-pane" aria-labelledby="res-h">
+        <div class="pane-head">
+          <h2 id="res-h">In plain English</h2>
+          <span id="badge" class="badge" data-source="none" hidden></span>
+        </div>
+
+        <div id="setup" class="notice" hidden>
+          <h3 id="setup-title">One-time setup</h3>
+          <p id="setup-text"></p>
+          <div id="setup-bar" class="bar" role="progressbar" aria-labelledby="setup-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span></span></div>
+          <button id="setup-go" class="secondary" type="button">Download the on-device model</button>
+        </div>
+
+        <div class="status-row">
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+          <ol id="steps" class="steps" aria-hidden="true" hidden></ol>
+        </div>
+
+        <div id="sections" class="sections" aria-busy="false">
+          <section class="block">
+            <h3>What you're agreeing to</h3>
+            <ul id="agree" class="plain" data-empty="The three things you commit to, in plain sentences."></ul>
+          </section>
+          <section class="block">
+            <h3>Watch out for</h3>
+            <ul id="watch" class="watch" data-empty="Renewals, fees, cancellation, data sharing and arbitration, each with the exact sentence."></ul>
+          </section>
+          <section class="block">
+            <h3>Questions to ask before signing</h3>
+            <ul id="ask" class="plain" data-empty="What to clear up before you put your name on it."></ul>
+          </section>
+        </div>
+
+        <div id="cloud" class="cloud" hidden>
+          <p id="cloud-text" class="cloud-text"></p>
+          <div class="cloud-actions">
+            <button id="cloud-go" class="secondary" type="button">Use cloud for a better result</button>
+            <button id="cloud-confirm" class="secondary cloud-confirm" type="button" hidden>Send to cloud</button>
+            <button id="cloud-cancel" class="quiet" type="button" hidden>Keep it here</button>
+          </div>
+        </div>
+
+        <div class="result-foot">
+          <button id="copy" class="quiet" type="button" hidden>Copy summary</button>
+          <p class="fine">Fineprint explains documents. It is not legal advice.</p>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

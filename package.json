@@ -1,0 +1,21 @@
+{
+  "name": "fineprint",
+  "version": "1.0.0",
+  "description": "Plain-English summaries of contracts and terms, read on your device with Firebase AI Logic hybrid inference.",
+  "author": "wolemp",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "firebase": "^13.4.0"
+  },
+  "devDependencies": {
+    "vite": "^8.3.8"
+  }
+}
