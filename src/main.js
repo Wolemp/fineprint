@@ -3,7 +3,7 @@ import exampleConfig from './firebase-config.example.js';
 import { SAMPLE_LEASE } from './sample.js';
 import { chunkDocument, estimateTokens } from './lib/chunk.js';
 import { budgets, cloudState, decideRoute, isIncomplete, DEFAULT_CONTEXT_WINDOW } from './lib/route.js';
-import { dropPlaceholders, dropUnsupported, fallbackAgreeing, mergeWatch, parseSummary, resolveQuotes, toPlainText } from './lib/parse.js';
+import { dropUnbacked, dropUnsupported, fallbackAgreeing, mergeWatch, parseSummary, resolveQuotes, toPlainText } from './lib/parse.js';
 import { chunkPrompt, fullPrompt, mergePrompt } from './lib/prompts.js';
 
 // firebase-config.js is optional and gitignored; fall back to the placeholders.
@@ -319,8 +319,9 @@ async function runChunked(doc, tokens, run, maxChunkTokens = Infinity) {
     if (DEBUG) (run.rawSections ??= []).push(r.text);
     sources.push(r.source);
     const p = parseSummary(r.text);
-    points.push(...p.points, ...p.agreeing);
-    watchLists.push(p.watch);
+    // Filter each section before it is shown or merged, so the prompt's example never reaches the merge step.
+    points.push(...dropUnbacked(doc, [...p.points, ...p.agreeing]));
+    watchLists.push(dropUnsupported(doc, resolveQuotes(doc, p.watch)));
     renderSummary({ agreeing: [], ask: [], watch: mergeWatch(watchLists) });
   }
   const watch = mergeWatch(watchLists);
@@ -421,8 +422,8 @@ async function explain(target) {
     const { summary, sources } = outcome;
     // Swap each quote for the matching sentence in the pasted text, so quotes are the real wording.
     summary.watch = dropUnsupported(state.sourceText, resolveQuotes(state.sourceText, summary.watch));
-    summary.agreeing = dropPlaceholders(summary.agreeing);
-    summary.ask = dropPlaceholders(summary.ask);
+    summary.agreeing = dropUnbacked(state.sourceText, summary.agreeing);
+    summary.ask = dropUnbacked(state.sourceText, summary.ask);
     run.quotes = { total: summary.watch.filter((w) => w.quote).length, located: summary.watch.filter((w) => w.located).length };
     state.summary = summary;
     renderSummary(summary, { final: true });

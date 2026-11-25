@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findQuote, mergeWatch, normalizeCategory, parseSummary, parseWatchLine, resolveQuotes, snapQuote, toPlainText, fallbackAgreeing, dropUnsupported, dropPlaceholders } from '../src/lib/parse.js';
+import { findQuote, mergeWatch, normalizeCategory, parseSummary, parseWatchLine, resolveQuotes, snapQuote, toPlainText, fallbackAgreeing, dropUnsupported, dropUnbacked } from '../src/lib/parse.js';
+import { buildLongSample } from '../src/sample-long.js';
 import { SAMPLE_LEASE } from '../src/sample.js';
 import { chunkPrompt, fullPrompt, mergePrompt } from '../src/lib/prompts.js';
 
@@ -239,16 +240,24 @@ ASK
   assert.deepEqual(s.ask, ['How much notice do I need to give?']);
 });
 
-test('dropPlaceholders removes questions and points that still carry the prompt placeholder', () => {
+test('dropUnbacked removes plain lines with a prompt placeholder or a figure the document does not state', () => {
+  const src = 'Rent is $1,850 per month. Tenant gives written notice at least ninety (90) days before the end of the term.';
   const ask = [
     'What are the exact terms for refunds under the cancellation policy?',
     'What is the specific amount of the $Y processing fee for late payments?',
     'Is the [amount] deposit refundable?',
+    'Could you provide clarification on the $50 late fee?',
     'Can the 90-day notice period be shortened?',
   ];
-  assert.deepEqual(dropPlaceholders(ask), [
+  assert.deepEqual(dropUnbacked(src, ask), [
     'What are the exact terms for refunds under the cancellation policy?',
     'Can the 90-day notice period be shortened?',
   ]);
-  assert.deepEqual(dropPlaceholders(['You pay $1,850 a month.']), ['You pay $1,850 a month.']);
+  assert.deepEqual(dropUnbacked(src, ['You pay $1,850 a month.']), ['You pay $1,850 a month.']);
+});
+
+test('the long sample never yields the prompt example figure', () => {
+  const doc = buildLongSample();
+  assert.equal(doc.includes('$50'), false);
+  assert.deepEqual(dropUnbacked(doc, ['Could you provide clarification on the $50 late fee?']), []);
 });

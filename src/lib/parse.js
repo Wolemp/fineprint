@@ -215,9 +215,16 @@ export function fallbackAgreeing(merged, points, watch, max = 3) {
 // A placeholder where a figure should be ("$Y", "[amount]") is the prompt's format, not a finding.
 const PLACEHOLDER = /\$\s?[A-Z]\b|\[[^\]]*\]/;
 
-/** Drop plain lines (what you agree to, questions) that still carry a placeholder from the prompt. */
-export function dropPlaceholders(lines) {
-  return lines.filter((s) => !PLACEHOLDER.test(s));
+const FIGURE = /\d[\d,.]*\d|\d/g;
+
+/**
+ * Drop plain lines (what you agree to, questions) that still carry a placeholder from the prompt,
+ * or that state a figure (an amount, a number of days) that appears nowhere in the document.
+ * The prompt's example ("a late charge of $50") sometimes comes back as a question.
+ */
+export function dropUnbacked(source, lines) {
+  const figures = new Set(String(source).match(FIGURE) || []);
+  return lines.filter((s) => !PLACEHOLDER.test(s) && (s.match(FIGURE) || []).every((n) => figures.has(n)));
 }
 
 /**
