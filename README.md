@@ -10,6 +10,8 @@ People paste leases and job offers into cloud chatbots because that is where the
 
 Built for #BuildHybridAI 2026 (Web / Chrome) with **Firebase AI Logic hybrid inference**.
 
+**Try it:** https://fineprint-db8.pages.dev/ (Chrome 139+ on a desktop computer; the hosted build runs on-device only).
+
 ## How hybrid inference is used
 
 All model calls go through the Firebase AI Logic web SDK (`firebase/ai`) in [`src/ai.js`](src/ai.js). Every result carries a badge taken from the SDK's `response.inferenceSource`: **Processed on this device** or **Processed in the cloud**.
